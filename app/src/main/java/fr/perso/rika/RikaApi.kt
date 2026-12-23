@@ -35,7 +35,7 @@ class StoveState(val raw: JSONObject) {
         3 -> "Démarrage"
         4 -> "En fonctionnement"
         5 -> "Nettoyage"
-        6 -> "Extinction (fin de combustion)"
+        6 -> "Fin de combustion"
         -1 -> "—"
         else -> "État $mainState"
     }

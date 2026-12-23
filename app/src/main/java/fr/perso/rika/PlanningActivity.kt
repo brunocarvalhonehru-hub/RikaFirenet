@@ -2,7 +2,6 @@ package fr.perso.rika
 
 import android.app.Activity
 import android.app.TimePickerDialog
-import android.graphics.Color
 import android.os.Bundle
 import android.widget.*
 import java.util.concurrent.Executors
@@ -10,9 +9,9 @@ import java.util.concurrent.Executors
 /** Planning hebdomadaire : 2 plages par jour, au format Firenet « HHMMHHMM » (00000000 = désactivée). */
 class PlanningActivity : Activity() {
     private val io = Executors.newSingleThreadExecutor()
-    private val days = listOf("Lun" to "Mon", "Mar" to "Tue", "Mer" to "Wed", "Jeu" to "Thu", "Ven" to "Fri", "Sam" to "Sat", "Dim" to "Sun")
-    private val slots = linkedMapOf<String, String>()   // ex. heatingTimeMon1 -> "06000900"
-    private val buttons = mutableMapOf<String, Button>()
+    private val days = listOf("Lundi" to "Mon", "Mardi" to "Tue", "Mercredi" to "Wed", "Jeudi" to "Thu", "Vendredi" to "Fri", "Samedi" to "Sat", "Dimanche" to "Sun")
+    private val slots = linkedMapOf<String, String>()
+    private val buttons = mutableMapOf<String, TextView>()
     private lateinit var active: Switch
     private lateinit var msg: TextView
 
@@ -21,39 +20,43 @@ class PlanningActivity : Activity() {
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        val pad = (16 * resources.displayMetrics.density).toInt()
+        val dp = { x: Int -> Ui.dp(this, x) }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(pad, pad * 2, pad, pad)
-            setBackgroundColor(Color.parseColor("#140f0f"))
+            setPadding(dp(16), dp(34), dp(16), dp(20))
+            setBackgroundColor(Ui.BG)
         }
-        root.addView(TextView(this).apply { text = "Planning"; textSize = 24f; setTextColor(Color.WHITE) })
-        active = Switch(this).apply { text = "Planning activé"; setTextColor(Color.WHITE) }
-        root.addView(active)
-        root.addView(TextView(this).apply {
-            text = "Touchez une plage pour choisir début et fin. Appui long : la désactiver."
-            setTextColor(Color.parseColor("#9aa7b1")); textSize = 13f; setPadding(0, pad / 2, 0, pad / 2)
-        })
+        root.addView(Ui.text(this, "Planning", 26f, Ui.TEXT, true).apply { setPadding(0, 0, 0, dp(12)) })
+
+        val top = Ui.card(this)
+        active = Switch(this).apply { text = "Planning activé"; setTextColor(Ui.TEXT); textSize = 16f }
+        top.addView(active)
+        top.addView(Ui.text(this, "Touchez une plage pour choisir début et fin. Appui long : la désactiver.", 12f, Ui.MUTED).apply { setPadding(0, dp(6), 0, 0) })
+        root.addView(top)
+
         for ((fr, en) in days) {
-            val row = LinearLayout(this).apply { gravity = android.view.Gravity.CENTER_VERTICAL }
-            row.addView(TextView(this).apply { text = fr; setTextColor(Color.WHITE); layoutParams = LinearLayout.LayoutParams(pad * 3, -2) })
+            val card = Ui.card(this).apply { (layoutParams as LinearLayout.LayoutParams).bottomMargin = dp(8) }
+            card.addView(Ui.text(this, fr, 15f, Ui.ACCENT2, true))
+            val row = LinearLayout(this).apply { setPadding(0, dp(8), 0, 0) }
             for (n in 1..2) {
                 val key = "heatingTime$en$n"
                 slots[key] = "00000000"
-                val bt = Button(this).apply {
-                    text = "—"; layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-                    setOnClickListener { pick(key) }
+                val bt = Ui.pill(this, "—") { pick(key) }.apply {
+                    textSize = 15f
+                    layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { if (n == 1) rightMargin = dp(6) else leftMargin = dp(6) }
                     setOnLongClickListener { slots[key] = "00000000"; text = "—"; true }
                 }
                 buttons[key] = bt; row.addView(bt)
             }
-            root.addView(row)
+            card.addView(row)
+            root.addView(card)
         }
-        msg = TextView(this).apply { setTextColor(Color.parseColor("#ffb347")); setPadding(0, pad / 2, 0, pad / 2) }
+        msg = Ui.text(this, "", 14f, Ui.ACCENT2).apply { setPadding(dp(4), dp(4), dp(4), dp(8)) }
         root.addView(msg)
-        root.addView(Button(this).apply { text = "Enregistrer le planning"; setOnClickListener { save() } })
-        root.addView(Button(this).apply { text = "Retour"; setOnClickListener { finish() } })
-        setContentView(ScrollView(this).apply { setBackgroundColor(Color.parseColor("#140f0f")); addView(root) })
+        root.addView(Ui.pill(this, "Enregistrer le planning", filled = true) { save() }
+            .apply { layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) } })
+        root.addView(Ui.pill(this, "Retour") { finish() })
+        setContentView(ScrollView(this).apply { setBackgroundColor(Ui.BG); addView(root) })
         load()
     }
 

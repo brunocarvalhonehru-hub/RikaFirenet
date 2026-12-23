@@ -1,7 +1,6 @@
 package fr.perso.rika
 
 import android.app.Activity
-import android.graphics.Color
 import android.os.Bundle
 import android.text.InputType
 import android.widget.*
@@ -16,57 +15,54 @@ class SettingsActivity : Activity() {
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        val pad = (16 * resources.displayMetrics.density).toInt()
+        val dp = { x: Int -> Ui.dp(this, x) }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(pad, pad * 2, pad, pad)
-            setBackgroundColor(Color.parseColor("#140f0f"))
+            setPadding(dp(16), dp(34), dp(16), dp(20))
+            setBackgroundColor(Ui.BG)
         }
-        fun label(t: String) = TextView(this).apply { text = t; setTextColor(Color.parseColor("#9aa7b1")); setPadding(0, pad / 2, 0, 0) }
-        fun field(hint: String, value: String, type: Int) = EditText(this).apply {
-            this.hint = hint; setText(value); inputType = type
-            setTextColor(Color.WHITE); setHintTextColor(Color.GRAY)
-        }
-        root.addView(TextView(this).apply { text = "Réglages"; textSize = 24f; setTextColor(Color.WHITE) })
-        root.addView(label("E-mail du compte Rika Firenet"))
-        val email = field("e-mail", Store.email(this), InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS or InputType.TYPE_CLASS_TEXT)
-        root.addView(email)
-        root.addView(label("Mot de passe"))
-        val pass = field("mot de passe", Store.password(this), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
-        root.addView(pass)
-        root.addView(label("Numéro du poêle (dans l'adresse rika-firenet.com/web/stove/…)"))
-        val stove = field("numéro du poêle", Store.stoveId(this), InputType.TYPE_CLASS_TEXT)
-        root.addView(stove)
+        root.addView(Ui.text(this, "Réglages", 26f, Ui.TEXT, true).apply { setPadding(0, 0, 0, dp(12)) })
+
+        val card = Ui.card(this)
+        card.addView(Ui.text(this, "Compte Rika Firenet", 14f, Ui.MUTED))
+        val email = Ui.field(this, "e-mail", Store.email(this), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS)
+        val pass = Ui.field(this, "mot de passe", Store.password(this), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
+        val stove = Ui.field(this, "numéro du poêle", Store.stoveId(this), InputType.TYPE_CLASS_TEXT)
+        card.addView(email); card.addView(pass); card.addView(stove)
+        card.addView(Ui.text(this, "Le numéro est à la fin de l'adresse rika-firenet.com/web/stove/… une fois connecté sur le site.", 12f, Ui.MUTED))
+        root.addView(card)
+
+        val c2 = Ui.card(this)
         val alerts = Switch(this).apply {
-            text = "Alertes (panne, allumage, extinction)"; setTextColor(Color.WHITE); isChecked = Store.alerts(this@SettingsActivity)
+            text = "Alertes (panne, allumage, extinction)"; setTextColor(Ui.TEXT); textSize = 15f
+            isChecked = Store.alerts(this@SettingsActivity)
         }
-        root.addView(alerts)
-        val status = TextView(this).apply { setTextColor(Color.parseColor("#ffb347")); setPadding(0, pad / 2, 0, pad / 2) }
-        root.addView(Button(this).apply {
-            text = "Enregistrer et tester"
-            setOnClickListener {
-                Store.prefs(this@SettingsActivity).edit()
-                    .putString("email", email.text.toString().trim())
-                    .putString("password", pass.text.toString())
-                    .putString("stove", stove.text.toString().trim())
-                    .putBoolean("alerts", alerts.isChecked).apply()
-                val wm = WorkManager.getInstance(this@SettingsActivity)
-                if (alerts.isChecked) wm.enqueueUniquePeriodicWork(
-                    "rika-alerts", ExistingPeriodicWorkPolicy.UPDATE,
-                    PeriodicWorkRequestBuilder<AlertWorker>(15, TimeUnit.MINUTES).build()
-                ) else wm.cancelUniqueWork("rika-alerts")
-                status.text = "Test en cours…"
-                io.execute {
-                    try {
-                        RikaApi.login(Store.email(this@SettingsActivity), Store.password(this@SettingsActivity))
-                        val s = RikaApi.status(this@SettingsActivity)
-                        runOnUiThread { status.text = "OK : poêle trouvé (${s.phase()})."; }
-                    } catch (e: Exception) { runOnUiThread { status.text = e.message ?: "Erreur" } }
-                }
+        c2.addView(alerts)
+        root.addView(c2)
+
+        val status = Ui.text(this, "", 14f, Ui.ACCENT2).apply { setPadding(dp(4), 0, dp(4), dp(10)) }
+        root.addView(Ui.pill(this, "Enregistrer et tester", filled = true) {
+            Store.prefs(this).edit()
+                .putString("email", email.text.toString().trim())
+                .putString("password", pass.text.toString())
+                .putString("stove", stove.text.toString().trim())
+                .putBoolean("alerts", alerts.isChecked).apply()
+            val wm = WorkManager.getInstance(this)
+            if (alerts.isChecked) wm.enqueueUniquePeriodicWork(
+                "rika-alerts", ExistingPeriodicWorkPolicy.UPDATE,
+                PeriodicWorkRequestBuilder<AlertWorker>(15, TimeUnit.MINUTES).build()
+            ) else wm.cancelUniqueWork("rika-alerts")
+            status.text = "Test en cours…"
+            io.execute {
+                try {
+                    RikaApi.login(Store.email(this), Store.password(this))
+                    val s = RikaApi.status(this)
+                    runOnUiThread { status.text = "OK : poêle trouvé (${s.phase()})." }
+                } catch (e: Exception) { runOnUiThread { status.text = e.message ?: "Erreur" } }
             }
-        })
+        }.apply { layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) } })
         root.addView(status)
-        root.addView(Button(this).apply { text = "Retour"; setOnClickListener { finish() } })
-        setContentView(ScrollView(this).apply { setBackgroundColor(Color.parseColor("#140f0f")); addView(root) })
+        root.addView(Ui.pill(this, "Retour") { finish() })
+        setContentView(ScrollView(this).apply { setBackgroundColor(Ui.BG); addView(root) })
     }
 }
