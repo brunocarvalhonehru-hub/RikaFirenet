@@ -49,8 +49,8 @@ object Ui {
     fun card(c: Context): LinearLayout = LinearLayout(c).apply {
         orientation = LinearLayout.VERTICAL
         background = rounded(c, CARD, 20)
-        setPadding(dp(c, 18), dp(c, 16), dp(c, 18), dp(c, 16))
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(c, 12) }
+        setPadding(dp(c, 16), dp(c, 12), dp(c, 16), dp(c, 12))
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(c, 10) }
     }
 
     /** Bouton « pilule » : plein (accent) ou discret. */
@@ -68,9 +68,9 @@ object Ui {
 
     fun roundBtn(c: Context, t: String, onClick: () -> Unit): TextView =
         TextView(c).apply {
-            text = t; textSize = 28f; gravity = Gravity.CENTER; setTextColor(ACCENT2)
+            text = t; textSize = 26f; gravity = Gravity.CENTER; setTextColor(ACCENT2)
             background = rounded(c, CARD2, 40)
-            layoutParams = LinearLayout.LayoutParams(dp(c, 60), dp(c, 60))
+            layoutParams = LinearLayout.LayoutParams(dp(c, 48), dp(c, 48))
             isClickable = true
             setOnClickListener { onClick() }
             ripple(c, this)
@@ -100,17 +100,16 @@ class HeroView(c: Context) : View(c) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
 
     override fun onMeasure(w: Int, h: Int) {
-        val width = MeasureSpec.getSize(w)
-        setMeasuredDimension(width, (width * 0.82f).toInt())
+        setMeasuredDimension(Ui.dp(context, 200), Ui.dp(context, 190))
     }
 
     private fun f(x: Double?) = if (x == null) "—" else String.format("%.1f", x).replace('.', ',')
 
     override fun onDraw(cv: Canvas) {
         val cx = width / 2f
-        val r = minOf(width, height) * 0.40f
-        val cy = height * 0.52f
-        val stroke = Ui.dp(context, 16).toFloat()
+        val r = Ui.dp(context, 80).toFloat()
+        val cy = Ui.dp(context, 100).toFloat()
+        val stroke = Ui.dp(context, 12).toFloat()
         val box = RectF(cx - r, cy - r, cx + r, cy + r)
         p.style = Paint.Style.STROKE; p.strokeWidth = stroke; p.strokeCap = Paint.Cap.ROUND
         p.shader = null
@@ -136,12 +135,11 @@ class HeroView(c: Context) : View(c) {
         p.style = Paint.Style.FILL; p.textAlign = Paint.Align.CENTER
         p.color = if (alert) Ui.BAD else Ui.TEXT
         p.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        p.textSize = r * 0.62f
-        cv.drawText(if (room == null) "—" else String.format("%.1f", room).replace('.', ',') + "°", cx, cy + r * 0.12f, p)
-        p.typeface = Typeface.DEFAULT; p.color = Ui.MUTED; p.textSize = r * 0.17f
-        cv.drawText("température de la pièce", cx, cy - r * 0.50f, p)
-        p.color = Ui.ACCENT2; p.textSize = r * 0.20f
-        cv.drawText("consigne " + (target?.toInt()?.toString() ?: "—") + "°", cx, cy + r * 0.45f, p)
+        p.textSize = r * 0.58f
+        cv.drawText(if (room == null) "—" else String.format("%.1f", room).replace('.', ',') + "°", cx, cy + r * 0.20f, p)
+        p.typeface = Typeface.DEFAULT
+        p.color = Ui.ACCENT2; p.textSize = r * 0.21f
+        cv.drawText("consigne " + (target?.toInt()?.toString() ?: "—") + "°", cx, cy + r * 0.50f, p)
     }
 }
 
